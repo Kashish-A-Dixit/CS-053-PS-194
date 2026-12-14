@@ -9,10 +9,16 @@ team integration.
 from __future__ import annotations
 
 import csv
-import math
-from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol, Sequence
+
+from student_module import (
+    calculate_seat_matrix,
+    check_eligibility,
+    create_applicant,
+    create_school,
+)
+from student_module.distance import calculate_distance
 
 from .models import (
     ApplicantRecord,
@@ -23,21 +29,10 @@ from .models import (
     SeatMatrix,
 )
 
-DISADVANTAGED_CATEGORIES = {"SC", "ST", "ORPHAN", "CWSN", "HIV_AFFECTED"}
-WEAKER_SECTION_INCOME_LIMIT = 350_000
-
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Compute straight-line great-circle distance in kilometers."""
-    earth_radius_km = 6371.0
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    d_phi = math.radians(lat2 - lat1)
-    d_lambda = math.radians(lon2 - lon1)
-    a = (
-        math.sin(d_phi / 2.0) ** 2
-        + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2.0) ** 2
-    )
-    return 2.0 * earth_radius_km * math.asin(min(1.0, math.sqrt(a)))
+    return calculate_distance(lat1, lon1, lat2, lon2)
 
 
 class SchoolModuleProtocol(Protocol):
@@ -63,7 +58,13 @@ class ReferenceSchoolAdapter:
     """Reference adapter implementing Jon's School Module contract for standalone runs."""
 
     def __init__(self, schools: Sequence[SchoolRecord]) -> None:
-        self._schools = {s.school_id: s for s in schools}
+        self._schools: dict[str, SchoolRecord] = {}
+        for school in schools:
+            if not school.school_id.strip():
+                raise ValueError("School ID cannot be empty")
+            if school.school_id in self._schools:
+                raise ValueError(f"Duplicate school ID {school.school_id!r}")
+            self._schools[school.school_id] = school
 
     @classmethod
     def from_csv(cls, path: str | Path) -> "ReferenceSchoolAdapter":
@@ -71,15 +72,24 @@ class ReferenceSchoolAdapter:
         with open(path, newline="", encoding="utf-8") as handle:
             reader = csv.DictReader(handle)
             for row in reader:
+                details = create_school(
+                    school_id=row["school_id"].strip(),
+                    name=row["name"].strip(),
+                    entry_class=EntryClass.parse(row["entry_class"]).value,
+                    total_intake=int(row["total_intake"]),
+                    latitude=float(row.get("latitude") or 0.0),
+                    longitude=float(row.get("longitude") or 0.0),
+                    neighbourhood_ward=row["ward"].strip(),
+                )
                 schools.append(
                     SchoolRecord(
-                        school_id=row["school_id"].strip(),
-                        name=row["name"].strip(),
-                        entry_class=EntryClass.parse(row["entry_class"]),
-                        total_intake=int(row["total_intake"]),
-                        ward=row["ward"].strip(),
-                        latitude=float(row.get("latitude") or 0.0),
-                        longitude=float(row.get("longitude") or 0.0),
+                        school_id=details["school_id"],
+                        name=details["name"],
+                        entry_class=EntryClass.parse(details["entry_class"]),
+                        total_intake=details["total_intake"],
+                        ward=details["neighbourhood_ward"],
+                        latitude=details["latitude"],
+                        longitude=details["longitude"],
                     )
                 )
         return cls(schools)
@@ -96,34 +106,28 @@ class ReferenceSchoolAdapter:
 
 def compute_seat_matrix(school: SchoolRecord) -> SeatMatrix:
     """Compute BR-01 25% reserved seat matrix for a school."""
-    intake = school.total_intake
-    reserved = math.ceil(0.25 * intake)
-    sc = math.floor(0.075 * intake)
-    st = math.floor(0.015 * intake)
-    general_rte = max(0, reserved - sc - st)
+    calculated = calculate_seat_matrix(
+        {
+            "school_id": school.school_id,
+            "entry_class": school.entry_class.value,
+            "total_intake": school.total_intake,
+        }
+    )
+    intake = calculated["total_intake"]
     initial = {
-        SeatBucket.SC: sc,
-        SeatBucket.ST: st,
-        SeatBucket.GENERAL_RTE: general_rte,
+        SeatBucket.SC: calculated["sc_quota"],
+        SeatBucket.ST: calculated["st_quota"],
+        SeatBucket.GENERAL_RTE: calculated["other_rte_quota"],
     }
     return SeatMatrix(
         school_id=school.school_id,
         entry_class=school.entry_class,
         total_intake=intake,
-        total_reserved=reserved,
+        total_reserved=calculated["reserved_seats"],
         initial_quota=dict(initial),
         available=dict(initial),
         filled={SeatBucket.SC: 0, SeatBucket.ST: 0, SeatBucket.GENERAL_RTE: 0},
     )
-
-
-def _age_years_on_june_1(dob: date, academic_year: int) -> float:
-    ref = date(academic_year, 6, 1)
-    # Exact birthday check on 1 June: turning 4 or 6 on 1 June counts as >= 4 or >= 6
-    years = ref.year - dob.year
-    if (ref.month, ref.day) < (dob.month, dob.day):
-        years -= 1
-    return float(years)
 
 
 class ReferenceStudentAdapter:
@@ -133,7 +137,11 @@ class ReferenceStudentAdapter:
         self,
         applicants: Sequence[ApplicantRecord],
     ) -> None:
-        self._applicants = {a.applicant_id: a for a in applicants}
+        self._applicants: dict[str, ApplicantRecord] = {}
+        for applicant in applicants:
+            if applicant.applicant_id in self._applicants:
+                raise ValueError(f"Duplicate applicant ID {applicant.applicant_id!r}")
+            self._applicants[applicant.applicant_id] = applicant
 
     @classmethod
     def from_csv(
@@ -150,20 +158,29 @@ class ReferenceStudentAdapter:
         indexed_rows = list(enumerate(raw_rows))
         indexed_rows.sort(
             key=lambda item: (
-                item[1].get("applied_at", "").strip(),
+                not bool((item[1].get("applied_at") or "").strip()),
+                (item[1].get("applied_at") or "").strip(),
                 item[0],
             )
         )
 
         seen_aadhaar: set[str] = set()
+        seen_applicant_ids: set[str] = set()
         applicants: list[ApplicantRecord] = []
 
         for _, row in indexed_rows:
             app_id = row["applicant_id"].strip()
             aadhaar = row["aadhaar_hash"].strip()
+            if not app_id or not aadhaar:
+                raise ValueError("Applicant ID and Aadhaar hash must not be empty")
+            if app_id in seen_applicant_ids:
+                raise ValueError(f"Duplicate applicant ID {app_id!r}")
+            seen_applicant_ids.add(app_id)
             entry_class = EntryClass.parse(row["entry_class"])
             category = row["category"].strip().upper()
             income = int(row["annual_income"])
+            if income < 0:
+                raise ValueError(f"Applicant {app_id} has negative annual income")
             is_cwsn = _parse_bool(row.get("is_cwsn", "false"))
             is_orphan = _parse_bool(row.get("is_orphan", "false"))
             is_hiv = _parse_bool(row.get("is_hiv_affected", "false"))
@@ -180,7 +197,9 @@ class ReferenceStudentAdapter:
                 p.strip()
                 for p in (row.get("preferences") or "").split("|")
                 if p.strip()
-            ][:5]
+            ]
+            if len(prefs) > 5:
+                raise ValueError(f"Applicant {app_id} has more than five preferences")
 
             lat = float(row.get("latitude") or 0.0)
             lon = float(row.get("longitude") or 0.0)
@@ -213,29 +232,41 @@ class ReferenceStudentAdapter:
                 status = ApplicantStatus.REJECTED_PREV_CANCELLED
                 reason = "Previous year cancelled admission (BR-10)"
 
-            if eligible and row.get("dob"):
-                dob = datetime.strptime(row["dob"].strip(), "%Y-%m-%d").date()
-                age = _age_years_on_june_1(dob, academic_year)
-                if entry_class == EntryClass.LKG and not (4.0 <= age < 5.0):
-                    eligible = False
-                    status = ApplicantStatus.INELIGIBLE
-                    reason = f"LKG age {age} outside [4, 5) on 1 June (BR-02)"
-                elif entry_class == EntryClass.CLASS_1 and not (6.0 <= age < 7.0):
-                    eligible = False
-                    status = ApplicantStatus.INELIGIBLE
-                    reason = f"Class 1 age {age} outside [6, 7) on 1 June (BR-02)"
-
             if eligible:
-                is_disadvantaged = (
-                    category in DISADVANTAGED_CATEGORIES
-                    or is_cwsn
-                    or is_orphan
-                    or is_hiv
+                name = row["name"].strip()
+                applicant_data = create_applicant(
+                    applicant_id=app_id,
+                    name=name,
+                    date_of_birth=(row.get("dob") or "").strip(),
+                    entry_class=entry_class.value,
+                    category=category,
+                    annual_income=income,
+                    documents={
+                        "income_certificate": True,
+                        "category_certificate": True,
+                    },
+                    home_latitude=lat,
+                    home_longitude=lon,
+                    preferences=prefs,
                 )
-                if not is_disadvantaged and income > WEAKER_SECTION_INCOME_LIMIT:
-                    eligible = False
+                applicant_data.update(
+                    {
+                        "is_cwsn": is_cwsn,
+                        "is_orphan": is_orphan,
+                        "is_hiv_affected": is_hiv,
+                    }
+                )
+                eligibility = check_eligibility(applicant_data, academic_year)
+                eligible = eligibility["status"] == "ELIGIBLE"
+                if not eligible:
                     status = ApplicantStatus.INELIGIBLE
-                    reason = f"Income {income} exceeds {WEAKER_SECTION_INCOME_LIMIT} (BR-03)"
+                    reason = "; ".join(eligibility["reasons"])
+
+            if not eligible and status == ApplicantStatus.ELIGIBLE:
+                status = ApplicantStatus.INELIGIBLE
+
+            if not eligible and not reason:
+                reason = "Applicant is ineligible"
 
             applicants.append(
                 ApplicantRecord(

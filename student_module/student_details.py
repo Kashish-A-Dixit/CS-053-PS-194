@@ -1,5 +1,6 @@
 
 from datetime import date
+import math
 
 
 def create_applicant(
@@ -34,6 +35,7 @@ def create_applicant(
         "SC",
         "ST",
         "ORPHAN",
+        "CWSN",
         "CHILD_WITH_SPECIAL_NEEDS",
         "HIV_AFFECTED"
     ]
@@ -42,7 +44,12 @@ def create_applicant(
         raise ValueError("Invalid student category")
 
     # Check annual income
-    if not isinstance(annual_income, (int, float)) or isinstance(annual_income, bool) or annual_income < 0:
+    if (
+        not isinstance(annual_income, (int, float))
+        or isinstance(annual_income, bool)
+        or not math.isfinite(annual_income)
+        or annual_income < 0
+    ):
         raise ValueError("Invalid annual income")
 
     # Check documents
@@ -53,10 +60,20 @@ def create_applicant(
         raise ValueError("Document verification must be True or False")
 
     # Check home coordinates
-    if not isinstance(home_latitude, (int, float)) or isinstance(home_latitude, bool) or not -90 <= home_latitude <= 90:
+    if (
+        not isinstance(home_latitude, (int, float))
+        or isinstance(home_latitude, bool)
+        or not math.isfinite(home_latitude)
+        or not -90 <= home_latitude <= 90
+    ):
         raise ValueError("Invalid home latitude")
 
-    if not isinstance(home_longitude, (int, float)) or isinstance(home_longitude, bool) or not -180 <= home_longitude <= 180:
+    if (
+        not isinstance(home_longitude, (int, float))
+        or isinstance(home_longitude, bool)
+        or not math.isfinite(home_longitude)
+        or not -180 <= home_longitude <= 180
+    ):
         raise ValueError("Invalid home longitude")
 
     # Check school preferences

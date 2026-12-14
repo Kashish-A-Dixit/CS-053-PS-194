@@ -84,7 +84,7 @@ class RTELotteryEngine:
         self,
         events: Iterable[ReportingEvent] | None = None,
         *,
-        mark_unreported_as_no_show: bool = False,
+        mark_unreported_as_no_show: bool = True,
     ) -> RoundSummary:
         state = self._require_state()
         ev_list = list(events) if events is not None else self.reporting_events
@@ -100,7 +100,7 @@ class RTELotteryEngine:
         self,
         events: Iterable[ReportingEvent] | None = None,
         *,
-        mark_unreported_as_no_show: bool = False,
+        mark_unreported_as_no_show: bool = True,
     ) -> RoundSummary:
         state = self._require_state()
         ev_list = list(events) if events is not None else self.reporting_events
@@ -170,6 +170,10 @@ class RTELotteryEngine:
                     self.appeal_applicant(args[0])
                 elif cmd == "PRINT_ALLOTMENTS":
                     rnd = int(args[0]) if args else self._require_state().current_round
+                    if rnd not in self.round_summaries:
+                        raise ValueError(
+                            f"Line {line_no}: No allotment report exists for round {rnd}"
+                        )
                     outputs.append(
                         format_round_allotment_report(
                             self.round_summaries[rnd], self._require_state()

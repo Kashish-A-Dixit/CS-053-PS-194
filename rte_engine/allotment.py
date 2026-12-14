@@ -119,6 +119,7 @@ def release_seat(
     dest_bucket = held.bucket
     if matrix.sc_st_converted and held.bucket in {SeatBucket.SC, SeatBucket.ST}:
         dest_bucket = SeatBucket.GENERAL_RTE
+        matrix.converted_to_general[held.bucket] += 1
     matrix.available[dest_bucket] += 1
 
     if vacant_schools_queue is not None and school_id not in vacant_schools_queue:
@@ -187,12 +188,16 @@ def fill_vacancies_to_fixpoint(
                 continue
             if applicant.status in {
                 ApplicantStatus.DECLINED,
-                ApplicantStatus.NO_SHOW,
                 ApplicantStatus.CANCELLED_DOC_FAIL,
                 ApplicantStatus.INELIGIBLE,
                 ApplicantStatus.REJECTED_DUPLICATE,
                 ApplicantStatus.REJECTED_PREV_CANCELLED,
             }:
+                continue
+            if (
+                applicant.status == ApplicantStatus.NO_SHOW
+                and state.no_show_exits_all_pools
+            ):
                 continue
 
             held = state.current_allotments.get(entry.applicant_id)

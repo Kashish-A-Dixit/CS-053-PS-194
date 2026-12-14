@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>RTE Admission Lottery Lab</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="RTE Lottery Lab home">
+          <span class="brand-mark">R</span>
+          <span>RTE Lottery Lab</span>
+        </a>
+        <span class="local-badge"><span class="status-dot"></span> Local demo</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">PS-194 · Admission simulation</p>
+            <h1>Make the lottery<br><span>easy to follow.</span></h1>
+            <p class="hero-description">
+              Run a reproducible RTE seat lottery, step through reporting rounds,
+              and see how upgrades move applicants through school waitlists.
+            </p>
+          </div>
+          <aside class="hero-note">
+            <span class="note-icon">i</span>
+            <div>
+              <strong>Try the sample, or bring your own CSVs</strong>
+              <p>Everything runs locally with the project’s Python engine. No data is sent to a service.</p>
+            </div>
+          </aside>
+        </section>
+
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+        <section class="setup-card card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">01 · Configure</p>
+              <h2>Start a simulation</h2>
+            </div>
+            <span class="step-chip">Seeded & repeatable</span>
+          </div>
+          <form id="setup-form">
+            <div class="form-grid">
+              <label class="field">
+                <span>Lottery seed</span>
+                <input id="seed" name="seed" value="RTE-2026-KA" maxlength="120" required>
+                <small>Same seed and inputs produce the same school rankings.</small>
+              </label>
+              <label class="field field-year">
+                <span>Academic year</span>
+                <input id="academic-year" name="academic_year" type="number" min="1900" max="2200" value="2026" required>
+                <small>Age is evaluated on 1 June.</small>
+              </label>
+            </div>
+            <details class="file-options">
+              <summary>Use custom input files <span>Optional · CSV</span></summary>
+              <div class="upload-grid">
+                <label class="upload-field">
+                  <span>Schools CSV</span>
+                  <input id="schools-file" type="file" accept=".csv,text/csv">
+                  <small>school_id, name, entry_class, total_intake, ward, latitude, longitude</small>
+                </label>
+                <label class="upload-field">
+                  <span>Applicants CSV</span>
+                  <input id="applicants-file" type="file" accept=".csv,text/csv">
+                  <small>Use the header and columns in the sample <code>applicants.csv</code>.</small>
+                </label>
+                <label class="upload-field">
+                  <span>Reporting events CSV</span>
+                  <input id="reporting-file" type="file" accept=".csv,text/csv">
+                  <small>Optional round outcomes; without it the bundled sample is used.</small>
+                </label>
+              </div>
+            </details>
+            <div class="form-footer">
+              <label class="checkbox-line">
+                <input id="use-sample-reporting" type="checkbox" checked>
+                <span>Use reporting events from the selected file (or bundled sample)</span>
+              </label>
+              <button class="button button-primary" type="submit">
+                <span>Run round 1</span><span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <p class="sample-caption">If no files are selected, the sample schools, applicants, and reporting data are used.</p>
+          </form>
+        </section>
+
+        <section id="dashboard" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">Simulation in progress</p>
+              <h2 id="simulation-title">Round 1</h2>
+              <p id="simulation-subtitle" class="muted"></p>
+            </div>
+            <button id="new-run" class="button button-secondary" type="button">New simulation</button>
+          </div>
+
+          <div id="metrics" class="metric-grid"></div>
+
+          <section class="step-card card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Next action</p>
+                <h2 id="report-title">Record reporting outcomes</h2>
+              </div>
+              <span id="round-badge" class="round-badge">Round 1</span>
+            </div>
+            <p class="section-copy">
+              Confirm an offer, record a decline or document failure, or mark a no-show.
+              Unreported offers are treated as no-shows after the 7-day window.
+            </p>
+            <label id="sample-events-toggle" class="checkbox-line sample-toggle">
+              <input id="use-sample-events" type="checkbox" checked>
+              <span>Use the selected reporting CSV for this round</span>
+            </label>
+            <div id="sample-event-note" class="inline-note" hidden>
+              Sample reporting outcomes are loaded for the current round. Switch this off to enter outcomes below.
+            </div>
+            <div id="reporting-editor"></div>
+            <div class="step-footer">
+              <span id="pending-count" class="muted"></span>
+              <button id="advance-round" class="button button-primary" type="button">Process reports & advance →</button>
+            </div>
+          </section>
+
+          <section class="results-card card">
+            <div class="section-heading results-heading">
+              <div>
+                <p class="eyebrow">Live results</p>
+                <h2>Explore the run</h2>
+              </div>
+              <div class="seed-display">Seed <strong id="seed-display"></strong></div>
+            </div>
+            <nav class="tabs" aria-label="Simulation results">
+              <button class="tab active" data-tab="rounds" type="button">Allotments</button>
+              <button class="tab" data-tab="waitlists" type="button">Waitlists</button>
+              <button class="tab" data-tab="matrix" type="button">Seat matrix</button>
+              <button class="tab" data-tab="applicants" type="button">Applicants</button>
+            </nav>
+            <div id="results-content" class="results-content"></div>
+          </section>
+
+          <aside class="explain-card">
+            <div class="explain-mark">↗</div>
+            <div>
+              <strong>Why do upgrades cascade?</strong>
+              <p>When an applicant moves to a higher preference, their old seat is released immediately. The engine revisits that school’s ranked waitlist, so another applicant may upgrade too. Each move improves preference rank, preventing cycles and double allotments.</p>
+            </div>
+          </aside>
+        </section>
+      </main>
+      <footer>
+        <span>RTE Lottery Lab</span>
+        <span>Educational demonstration · runs on localhost</span>
+      </footer>
+    </div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

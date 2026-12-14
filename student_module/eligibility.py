@@ -51,7 +51,20 @@ def check_eligibility(applicant, academic_year):
         reasons.append("Invalid entry class")
 
     # Step 5: Check income eligibility
-    if category == "WEAKER_SECTION":
+    disadvantaged = (
+        category in {
+            "SC",
+            "ST",
+            "ORPHAN",
+            "CWSN",
+            "CHILD_WITH_SPECIAL_NEEDS",
+            "HIV_AFFECTED",
+        }
+        or applicant.get("is_cwsn", False)
+        or applicant.get("is_orphan", False)
+        or applicant.get("is_hiv_affected", False)
+    )
+    if category == "WEAKER_SECTION" and not disadvantaged:
         if income > 350000:
             reasons.append("Family income exceeds Rs. 3,50,000")
 

@@ -1,32 +1,40 @@
+import unittest
 
-from student_module.student_details import create_applicant
-from student_module.eligibility import check_eligibility
+from student_module import check_eligibility, create_applicant
 
 
-# Create a sample student
-student = create_applicant(
-    applicant_id="A101",
-    name="Rahul",
-    date_of_birth="2021-12-15",
-    entry_class="LKG",
-    category="WEAKER_SECTION",
-    annual_income=250000,
-    documents={
-        "income_certificate": True,
-        "category_certificate": True
-    },
-    home_latitude=12.9000,
-    home_longitude=77.5000,
-    preferences=["S01", "S02", "S03"]
-)
+def applicant(category, income):
+    return create_applicant(
+        applicant_id="A1",
+        name="Applicant",
+        date_of_birth="2020-06-01",
+        entry_class="CLASS_1",
+        category=category,
+        annual_income=income,
+        documents={"income_certificate": True, "category_certificate": True},
+        home_latitude=12.9,
+        home_longitude=77.5,
+        preferences=["SCHOOL"],
+    )
 
-# Check eligibility for academic year 2026
-result = check_eligibility(student, 2026)
 
-# Display the result
-print("STUDENT ELIGIBILITY REPORT")
-print("--------------------------")
-print("Student:", student["name"])
-print("Age:", result["age"])
-print("Status:", result["status"])
-print("Reason:", result["reasons"])
+class EligibilityTests(unittest.TestCase):
+    def test_weaker_section_income_ceiling_is_inclusive(self):
+        self.assertEqual(
+            "ELIGIBLE",
+            check_eligibility(applicant("WEAKER_SECTION", 350_000), 2026)["status"],
+        )
+        self.assertEqual(
+            "INELIGIBLE",
+            check_eligibility(applicant("WEAKER_SECTION", 350_001), 2026)["status"],
+        )
+
+    def test_sc_has_no_income_ceiling(self):
+        self.assertEqual(
+            "ELIGIBLE",
+            check_eligibility(applicant("SC", 900_000), 2026)["status"],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

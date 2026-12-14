@@ -1,23 +1,15 @@
-# PS-194 · RTE 25% Quota School Admission Lottery and Waitlist Engine
-
-**Module Implemented:** Leon — **Lottery Module** (`Lottery · Allotment · Waitlist`)  
-**Workspace Path:** `C:\Users\Leon\.gemini\antigravity\scratch\rte_admission_system`
-
-## Structure
-
-- `src/rte_engine/models.py` — Shared domain models (`SchoolRecord`, `SeatMatrix`, `ApplicantRecord`, `PoolEntry`, `AllotmentRecord`, `ReportingEvent`)
-- `src/rte_engine/interfaces.py` — Integration protocols for Kashish (`StudentModuleProtocol`) and Jon (`SchoolModuleProtocol`) + standalone reference CSV adapters
-- `src/rte_engine/pools.py` — **[Leon]** Priority pool builder (`Band 1..3`, `CWSN/Orphan -> Sibling -> Girl -> Other`)
-- `src/rte_engine/lottery.py` — **[Leon]** Deterministic seeded lottery (`seed + school_id`)
-- `src/rte_engine/allotment.py` — **[Leon]** Preference-ordered allotment, one-seat invariant, and cascading upgrades
-- `src/rte_engine/waitlist.py` — **[Leon]** Reporting window (`CONFIRM`, `DECLINE`, `NO_SHOW`, `DOC_FAIL`), Round 2 SC/ST conversion, Round 3 `LAPSED`, and appeal re-insertion
-- `src/rte_engine/reports.py` — **[Leon]** Round allotment lists, ranked waitlists, and seat-matrix utilisation report
-- `src/rte_engine/engine.py` — **[Leon]** Command-file runner & CLI
-
-## Running Tests & Sample Command Script (PowerShell)
-
-```powershell
-$env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v
-python -m rte_engine.engine samples\commands.txt
-```
+# Sample command-file execution
+ACADEMIC_YEAR 2026
+LOAD_SCHOOLS schools.csv
+LOAD_APPLICANTS applicants.csv
+SET_SEED RTE-2026-KA
+RUN_LOTTERY
+PRINT_ALLOTMENTS 1
+LOAD_REPORTING reporting_events.csv
+ADVANCE_ROUND
+PRINT_ALLOTMENTS 2
+ADVANCE_ROUND
+PRINT_ALLOTMENTS 3
+CLOSE_ADMISSIONS
+PRINT_WAITLISTS SCH-A
+PRINT_SEAT_MATRIX

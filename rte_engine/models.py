@@ -8,6 +8,7 @@ Shared contracts between:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
 from typing import Optional
@@ -46,15 +47,13 @@ class DistanceBand(IntEnum):
 
     @classmethod
     def from_distance_km(cls, distance_km: float) -> Optional["DistanceBand"]:
-        if distance_km < 0:
-            raise ValueError(f"Distance cannot be negative: {distance_km}")
-        # Guard floating point boundaries explicitly (1.000 km and 6.000 km edge cases)
-        rounded = round(distance_km, 6)
-        if rounded <= 1.0:
+        if not math.isfinite(distance_km) or distance_km < 0:
+            raise ValueError(f"Distance must be finite and non-negative: {distance_km}")
+        if distance_km <= 1.0:
             return cls.BAND_1
-        if rounded <= 3.0:
+        if distance_km <= 3.0:
             return cls.BAND_2
-        if rounded <= 6.0:
+        if distance_km <= 6.0:
             return cls.BAND_3
         return None
 
