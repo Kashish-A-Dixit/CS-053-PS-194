@@ -1,0 +1,14 @@
+applicant_id,aadhaar_hash,name,dob,entry_class,category,annual_income,is_cwsn,is_orphan,is_hiv_affected,is_girl,enrolled_rte_sibling_schools,had_previous_year_cancellation,preferences,school_distances_km,applied_at
+APP-001,AAD-001,Aarav Sharma,2020-06-01,CLASS_1,WEAKER_SECTION,350000,false,false,false,false,,false,SCH-A|SCH-B,SCH-A:1.000|SCH-B:2.500,2026-03-01T09:00:00
+APP-002,AAD-002,Diya Nair,2019-08-10,CLASS_1,WEAKER_SECTION,280000,false,false,false,true,,false,SCH-A|SCH-B,SCH-A:0.800|SCH-B:1.200,2026-03-01T09:05:00
+APP-003,AAD-003,Kabir Verma,2019-07-15,CLASS_1,SC,150000,false,false,false,false,,false,SCH-A|SCH-B,SCH-A:0.500|SCH-B:1.000,2026-03-01T09:10:00
+APP-004,AAD-004,Meera Iyer,2019-09-20,CLASS_1,SC,220000,false,false,false,true,SCH-A,false,SCH-A|SCH-B,SCH-A:1.500|SCH-B:2.000,2026-03-01T09:15:00
+APP-005,AAD-005,Rohan Das,2019-10-12,CLASS_1,WEAKER_SECTION,240000,true,false,false,false,,false,SCH-A|SCH-B,SCH-A:2.000|SCH-B:0.900,2026-03-01T09:20:00
+APP-006,AAD-006,Ananya Rao,2019-11-05,CLASS_1,WEAKER_SECTION,180000,false,false,false,true,,false,SCH-A|SCH-B,SCH-A:0.900|SCH-B:2.100,2026-03-01T09:25:00
+APP-007,AAD-007,Vihaan Joshi,2019-12-01,CLASS_1,WEAKER_SECTION,190000,false,false,false,false,,false,SCH-A|SCH-B,SCH-A:0.700|SCH-B:1.400,2026-03-01T09:30:00
+APP-008,AAD-008,Sanya Kapoor,2020-01-11,CLASS_1,WEAKER_SECTION,210000,false,false,false,true,,false,SCH-A|SCH-B,SCH-A:0.950|SCH-B:0.600,2026-03-01T09:35:00
+APP-009,AAD-009,Aditya Sen,2020-02-14,CLASS_1,WEAKER_SECTION,200000,false,false,false,false,,false,SCH-A|SCH-B,SCH-A:1.800|SCH-B:0.500,2026-03-01T09:40:00
+APP-010,AAD-010,Tara Menon,2020-03-19,CLASS_1,WEAKER_SECTION,320000,false,false,false,true,,false,SCH-A|SCH-B,SCH-A:6.000|SCH-B:2.500,2026-03-01T09:45:00
+APP-011,AAD-001,Aarav Sharma Dup,2020-06-01,CLASS_1,WEAKER_SECTION,350000,false,false,false,false,,false,SCH-B|SCH-A,SCH-A:1.000|SCH-B:2.500,2026-03-02T10:00:00
+APP-012,AAD-012,Nisha Roy,2022-01-15,LKG,WEAKER_SECTION,150000,false,true,false,true,,false,SCH-C,SCH-C:0.400,2026-03-01T10:00:00
+APP-013,AAD-013,Arjun Patil,2022-05-12,LKG,SC,120000,false,false,false,false,,false,SCH-C,SCH-C:0.800,2026-03-01T10:05:00
